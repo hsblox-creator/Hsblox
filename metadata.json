@@ -1,0 +1,6 @@
+{
+  "name": "NoorCircle",
+  "description": "An Islamic social community app for sharing reflections, duas, and joining faith-centered circles.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,421 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated user profile and personal dhikr progress.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase user UID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name."
+        },
+        "handle": {
+          "type": "string",
+          "description": "Community handle without spaces."
+        },
+        "bio": {
+          "type": "string",
+          "description": "Short spiritual bio or reflection motto."
+        },
+        "city": {
+          "type": "string",
+          "description": "Optional city or region."
+        },
+        "avatarKey": {
+          "type": "string",
+          "description": "Selected symbolic avatar key."
+        },
+        "email": {
+          "type": "string",
+          "description": "Private user email address."
+        },
+        "dhikrCount": {
+          "type": "integer",
+          "description": "Lifetime synced dhikr count."
+        },
+        "dailyGoal": {
+          "type": "integer",
+          "description": "Daily dhikr target."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on last update."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "handle",
+        "avatarKey",
+        "dhikrCount",
+        "dailyGoal",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "PII-free public member card for community discovery.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "User UID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public display name."
+        },
+        "handle": {
+          "type": "string",
+          "description": "Public community handle."
+        },
+        "bio": {
+          "type": "string",
+          "description": "Public short bio."
+        },
+        "avatarKey": {
+          "type": "string",
+          "description": "Avatar icon key."
+        },
+        "badge": {
+          "type": "string",
+          "description": "Community role or reflection badge."
+        },
+        "publicProfile": {
+          "type": "boolean",
+          "description": "Discoverability flag."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp on update."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "handle",
+        "avatarKey",
+        "publicProfile",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Post": {
+      "title": "Post",
+      "description": "Community reflection, dua request, ayah note, or sunnah reminder.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "description": "Creator Firebase UID."
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Author display name."
+        },
+        "authorHandle": {
+          "type": "string",
+          "description": "Author handle."
+        },
+        "authorAvatarKey": {
+          "type": "string",
+          "description": "Author avatar key."
+        },
+        "circleId": {
+          "type": "string",
+          "description": "Associated circle ID or general."
+        },
+        "circleName": {
+          "type": "string",
+          "description": "Associated circle display name."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["REFLECTION", "DUA", "AYAH_NOTE", "SUNNAH", "CHARITY"],
+          "description": "Post category."
+        },
+        "body": {
+          "type": "string",
+          "description": "Main reflection or dua text."
+        },
+        "arabicSnippet": {
+          "type": "string",
+          "description": "Optional Arabic verse or dua text."
+        },
+        "sourceRef": {
+          "type": "string",
+          "description": "Optional Quran or Hadith reference."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["community", "private"],
+          "description": "Post visibility scope."
+        },
+        "ameenCount": {
+          "type": "integer",
+          "description": "Count of Ameen endorsements."
+        },
+        "commentCount": {
+          "type": "integer",
+          "description": "Count of replies."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "authorId",
+        "authorName",
+        "authorHandle",
+        "authorAvatarKey",
+        "circleId",
+        "circleName",
+        "category",
+        "body",
+        "visibility",
+        "ameenCount",
+        "commentCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Comment": {
+      "title": "Comment",
+      "description": "Encouraging reply or dua on a community post.",
+      "type": "object",
+      "properties": {
+        "postId": {
+          "type": "string",
+          "description": "Parent post ID."
+        },
+        "authorId": {
+          "type": "string",
+          "description": "Comment author UID."
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Author display name."
+        },
+        "authorAvatarKey": {
+          "type": "string",
+          "description": "Author avatar key."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["community", "private"],
+          "description": "Denormalized parent post visibility."
+        },
+        "body": {
+          "type": "string",
+          "description": "Comment body text."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "postId",
+        "authorId",
+        "authorName",
+        "authorAvatarKey",
+        "visibility",
+        "body",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Circle": {
+      "title": "Circle",
+      "description": "Faith-centered community study or accountability circle.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Circle title."
+        },
+        "arabicSubtitle": {
+          "type": "string",
+          "description": "Optional Arabic motto or phrase."
+        },
+        "description": {
+          "type": "string",
+          "description": "Circle purpose and guidelines."
+        },
+        "topic": {
+          "type": "string",
+          "enum": ["QURAN", "DHIKR", "PRAYER", "CHARITY", "SEERAH", "COMMUNITY"],
+          "description": "Circle focus topic."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "description": "Discoverability visibility."
+        },
+        "creatorId": {
+          "type": "string",
+          "description": "Creator Firebase UID."
+        },
+        "memberCount": {
+          "type": "integer",
+          "description": "Number of joined members."
+        },
+        "coverKey": {
+          "type": "string",
+          "description": "Visual theme key for circle card."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "name",
+        "description",
+        "topic",
+        "visibility",
+        "creatorId",
+        "memberCount",
+        "coverKey",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserAmeen": {
+      "title": "UserAmeen",
+      "description": "User-owned record of saying Ameen to a post.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string"
+        },
+        "postId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "postId", "createdAt"]
+    },
+    "UserBookmark": {
+      "title": "UserBookmark",
+      "description": "User-owned bookmarked reflection or dua.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string"
+        },
+        "postId": {
+          "type": "string"
+        },
+        "postAuthorName": {
+          "type": "string"
+        },
+        "postBodyPreview": {
+          "type": "string"
+        },
+        "sourceRef": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "postId", "postAuthorName", "postBodyPreview", "createdAt"]
+    },
+    "CircleMembership": {
+      "title": "CircleMembership",
+      "description": "User-owned record of joining a faith circle.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string"
+        },
+        "circleId": {
+          "type": "string"
+        },
+        "circleName": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "circleId", "circleName", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private owner-isolated user profile and dhikr tracker."
+    },
+    "/users/{userId}/ameens/{postId}": {
+      "schema": { "$ref": "#/entities/UserAmeen" },
+      "description": "Tracks posts the user endorsed with Ameen."
+    },
+    "/users/{userId}/bookmarks/{postId}": {
+      "schema": { "$ref": "#/entities/UserBookmark" },
+      "description": "Saved community reflections and duas."
+    },
+    "/users/{userId}/memberships/{circleId}": {
+      "schema": { "$ref": "#/entities/CircleMembership" },
+      "description": "User joined faith circles."
+    },
+    "/publicProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/PublicProfile" },
+      "description": "Public PII-free community member profile."
+    },
+    "/posts/{postId}": {
+      "schema": { "$ref": "#/entities/Post" },
+      "description": "Community reflections, dua wall entries, and ayah notes."
+    },
+    "/posts/{postId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/Comment" },
+      "description": "Replies and supportive duas on a post."
+    },
+    "/circles/{circleId}": {
+      "schema": { "$ref": "#/entities/Circle" },
+      "description": "Public Islamic community circles."
+    }
+  }
+}

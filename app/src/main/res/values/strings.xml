@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">NoorCircle</string>
+    <string name="tagline">Reflections, duas, and faith-centered circles</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="nav_feed">Feed</string>
+    <string name="nav_circles">Circles</string>
+    <string name="nav_sanctuary">Dhikr</string>
+    <string name="nav_profile">Profile</string>
+    <string name="compose_reflection">Share Reflection</string>
+    <string name="bismillah_arabic">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</string>
+    <string name="bismillah_english">In the Name of Allah, the Most Compassionate, Most Merciful</string>
+    <string name="empty_feed_title">Your community courtyard awaits</string>
+    <string name="empty_feed_subtitle">Share an ayah reflection, a heartfelt dua request, or a daily Sunnah reminder with the Ummah.</string>
+    <string name="empty_circles_title">No circles yet</string>
+    <string name="empty_circles_subtitle">Start a Fajr accountability circle, Quran study group, or charity initiative.</string>
+    <string name="empty_bookmarks_title">No saved reflections yet</string>
+    <string name="empty_bookmarks_subtitle">Bookmark inspiring posts and duas from the feed to revisit them here.</string>
+</resources>

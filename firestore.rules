@@ -1,0 +1,335 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net: Deny all by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- VALIDATION HELPERS ---
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 50 &&
+             data.handle is string && data.handle.size() >= 2 && data.handle.size() <= 30 &&
+             data.avatarKey is string && data.avatarKey.size() >= 1 && data.avatarKey.size() <= 40 &&
+             data.dhikrCount is int && data.dhikrCount >= 0 && data.dhikrCount <= 10000000 &&
+             data.dailyGoal is int && data.dailyGoal >= 1 && data.dailyGoal <= 10000 &&
+             (!('bio' in data) || (data.bio is string && data.bio.size() <= 220)) &&
+             (!('city' in data) || (data.city is string && data.city.size() <= 60)) &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPublicProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 50 &&
+             data.handle is string && data.handle.size() >= 2 && data.handle.size() <= 30 &&
+             data.avatarKey is string && data.avatarKey.size() >= 1 && data.avatarKey.size() <= 40 &&
+             data.publicProfile is bool &&
+             (!('bio' in data) || (data.bio is string && data.bio.size() <= 220)) &&
+             (!('badge' in data) || (data.badge is string && data.badge.size() <= 40)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPostCategory(cat) {
+      return cat in ['REFLECTION', 'DUA', 'AYAH_NOTE', 'SUNNAH', 'CHARITY'];
+    }
+
+    function isValidPost(data) {
+      return data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 50 &&
+             data.authorHandle is string && data.authorHandle.size() >= 2 && data.authorHandle.size() <= 30 &&
+             data.authorAvatarKey is string && data.authorAvatarKey.size() >= 1 && data.authorAvatarKey.size() <= 40 &&
+             data.circleId is string && data.circleId.size() >= 1 && data.circleId.size() <= 128 &&
+             data.circleName is string && data.circleName.size() >= 1 && data.circleName.size() <= 60 &&
+             data.category is string && isValidPostCategory(data.category) &&
+             data.body is string && data.body.size() >= 1 && data.body.size() <= 1000 &&
+             (!('arabicSnippet' in data) || (data.arabicSnippet is string && data.arabicSnippet.size() <= 300)) &&
+             (!('sourceRef' in data) || (data.sourceRef is string && data.sourceRef.size() <= 120)) &&
+             data.visibility in ['community', 'private'] &&
+             data.ameenCount is int && data.ameenCount >= 0 &&
+             data.commentCount is int && data.commentCount >= 0 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidComment(data) {
+      return data.postId is string && isValidId(data.postId) &&
+             data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 50 &&
+             data.authorAvatarKey is string && data.authorAvatarKey.size() >= 1 && data.authorAvatarKey.size() <= 40 &&
+             data.visibility in ['community', 'private'] &&
+             data.body is string && data.body.size() >= 1 && data.body.size() <= 500 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCircleTopic(topic) {
+      return topic in ['QURAN', 'DHIKR', 'PRAYER', 'CHARITY', 'SEERAH', 'COMMUNITY'];
+    }
+
+    function isValidCircle(data) {
+      return data.name is string && data.name.size() >= 2 && data.name.size() <= 60 &&
+             (!('arabicSubtitle' in data) || (data.arabicSubtitle is string && data.arabicSubtitle.size() <= 60)) &&
+             data.description is string && data.description.size() >= 1 && data.description.size() <= 300 &&
+             data.topic is string && isValidCircleTopic(data.topic) &&
+             data.visibility == 'public' &&
+             data.creatorId is string && data.creatorId.size() >= 1 && data.creatorId.size() <= 128 &&
+             data.memberCount is int && data.memberCount >= 0 &&
+             data.coverKey is string && data.coverKey.size() >= 1 && data.coverKey.size() <= 40 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidUserAmeen(data, userId, postId) {
+      return data.userId == userId &&
+             data.postId == postId &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidUserBookmark(data, userId, postId) {
+      return data.userId == userId &&
+             data.postId == postId &&
+             data.postAuthorName is string && data.postAuthorName.size() >= 1 && data.postAuthorName.size() <= 50 &&
+             data.postBodyPreview is string && data.postBodyPreview.size() >= 1 && data.postBodyPreview.size() <= 240 &&
+             (!('sourceRef' in data) || (data.sourceRef is string && data.sourceRef.size() <= 120)) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidCircleMembership(data, userId, circleId) {
+      return data.userId == userId &&
+             data.circleId == circleId &&
+             data.circleName is string && data.circleName.size() >= 1 && data.circleName.size() <= 60 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    // --- 1. PRIVATE USER PROFILE & SUBCOLLECTIONS ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'handle', 'avatarKey', 'dhikrCount', 'dailyGoal', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'handle', 'bio', 'city', 'avatarKey', 'email', 'dhikrCount', 'dailyGoal', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'handle', 'bio', 'city', 'avatarKey', 'email', 'dhikrCount', 'dailyGoal', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /ameens/{postId} {
+        allow get: if isOwner(userId) && isValidId(postId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(postId) &&
+                         incoming().keys().hasAll(['userId', 'postId', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'postId', 'createdAt']) &&
+                         isValidUserAmeen(incoming(), userId, postId) &&
+                         exists(/databases/$(database)/documents/posts/$(postId));
+        allow delete: if isOwner(userId) && isValidId(postId);
+      }
+
+      match /bookmarks/{postId} {
+        allow get: if isOwner(userId) && isValidId(postId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(postId) &&
+                         incoming().keys().hasAll(['userId', 'postId', 'postAuthorName', 'postBodyPreview', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'postId', 'postAuthorName', 'postBodyPreview', 'sourceRef', 'createdAt']) &&
+                         isValidUserBookmark(incoming(), userId, postId) &&
+                         exists(/databases/$(database)/documents/posts/$(postId));
+        allow delete: if isOwner(userId) && isValidId(postId);
+      }
+
+      match /memberships/{circleId} {
+        allow get: if isOwner(userId) && isValidId(circleId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(circleId) &&
+                         incoming().keys().hasAll(['userId', 'circleId', 'circleName', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'circleId', 'circleName', 'createdAt']) &&
+                         isValidCircleMembership(incoming(), userId, circleId) &&
+                         existsAfter(/databases/$(database)/documents/circles/$(circleId));
+        allow delete: if isOwner(userId) && isValidId(circleId);
+      }
+    }
+
+    // --- 2. PUBLIC MEMBER PROFILES (ZERO PII) ---
+    match /publicProfiles/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) &&
+                    (resource == null || resource.data.publicProfile == true || resource.data.userId == request.auth.uid);
+      allow list: if isSignedIn() &&
+                     (resource.data.publicProfile == true || resource.data.userId == request.auth.uid);
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'handle', 'avatarKey', 'publicProfile', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'handle', 'bio', 'avatarKey', 'badge', 'publicProfile', 'createdAt', 'updatedAt']) &&
+                       isValidPublicProfile(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidPublicProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'handle', 'bio', 'avatarKey', 'badge', 'publicProfile', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+
+    // --- 3. COMMUNITY POSTS & DUAS ---
+    match /posts/{postId} {
+      allow get: if isSignedIn() && isValidId(postId) &&
+                    (resource == null || resource.data.visibility == 'community' || resource.data.authorId == request.auth.uid);
+      allow list: if isSignedIn() &&
+                     (resource.data.visibility == 'community' || resource.data.authorId == request.auth.uid);
+      allow create: if isSignedIn() &&
+                       isValidId(postId) &&
+                       incoming().authorId == request.auth.uid &&
+                       incoming().ameenCount == 0 &&
+                       incoming().commentCount == 0 &&
+                       incoming().keys().hasAll(['authorId', 'authorName', 'authorHandle', 'authorAvatarKey', 'circleId', 'circleName', 'category', 'body', 'visibility', 'ameenCount', 'commentCount', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['authorId', 'authorName', 'authorHandle', 'authorAvatarKey', 'circleId', 'circleName', 'category', 'body', 'arabicSnippet', 'sourceRef', 'visibility', 'ameenCount', 'commentCount', 'createdAt', 'updatedAt']) &&
+                       isValidPost(incoming());
+      allow update: if isSignedIn() &&
+                       isValidId(postId) &&
+                       isValidPost(incoming()) &&
+                       incoming().authorId == existing().authorId &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Action 1: Author edits post content
+                         (
+                           existing().authorId == request.auth.uid &&
+                           incoming().ameenCount == existing().ameenCount &&
+                           incoming().commentCount == existing().commentCount &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['body', 'arabicSnippet', 'sourceRef', 'category', 'visibility', 'circleId', 'circleName', 'updatedAt'])
+                         ) ||
+                         // Action 2: Community member adds Ameen (atomic with /users/{uid}/ameens/{postId})
+                         (
+                           existing().visibility == 'community' &&
+                           incoming().ameenCount == existing().ameenCount + 1 &&
+                           incoming().commentCount == existing().commentCount &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['ameenCount', 'updatedAt']) &&
+                           !exists(/databases/$(database)/documents/users/$(request.auth.uid)/ameens/$(postId)) &&
+                           existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/ameens/$(postId))
+                         ) ||
+                         // Action 3: Community member removes Ameen (atomic with /users/{uid}/ameens/{postId})
+                         (
+                           existing().visibility == 'community' &&
+                           existing().ameenCount > 0 &&
+                           incoming().ameenCount == existing().ameenCount - 1 &&
+                           incoming().commentCount == existing().commentCount &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['ameenCount', 'updatedAt']) &&
+                           exists(/databases/$(database)/documents/users/$(request.auth.uid)/ameens/$(postId)) &&
+                           !existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/ameens/$(postId))
+                         ) ||
+                         // Action 4: Community member increments comment count
+                         (
+                           existing().visibility == 'community' &&
+                           incoming().commentCount == existing().commentCount + 1 &&
+                           incoming().ameenCount == existing().ameenCount &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['commentCount', 'updatedAt'])
+                         ) ||
+                         // Action 5: Community member decrements comment count on own comment delete
+                         (
+                           existing().visibility == 'community' &&
+                           existing().commentCount > 0 &&
+                           incoming().commentCount == existing().commentCount - 1 &&
+                           incoming().ameenCount == existing().ameenCount &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['commentCount', 'updatedAt'])
+                         )
+                       );
+      allow delete: if isSignedIn() && isValidId(postId) && resource.data.authorId == request.auth.uid;
+
+      match /comments/{commentId} {
+        allow get: if isSignedIn() && isValidId(postId) && isValidId(commentId) &&
+                      (resource == null || resource.data.visibility == 'community' || resource.data.authorId == request.auth.uid);
+        allow list: if isSignedIn() && isValidId(postId) &&
+                       (resource.data.visibility == 'community' || resource.data.authorId == request.auth.uid);
+        allow create: if isSignedIn() &&
+                         isValidId(postId) &&
+                         isValidId(commentId) &&
+                         incoming().postId == postId &&
+                         incoming().authorId == request.auth.uid &&
+                         incoming().keys().hasAll(['postId', 'authorId', 'authorName', 'authorAvatarKey', 'visibility', 'body', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['postId', 'authorId', 'authorName', 'authorAvatarKey', 'visibility', 'body', 'createdAt', 'updatedAt']) &&
+                         isValidComment(incoming()) &&
+                         exists(/databases/$(database)/documents/posts/$(postId));
+        allow delete: if isSignedIn() && isValidId(postId) && isValidId(commentId) && resource.data.authorId == request.auth.uid;
+      }
+    }
+
+    // --- 4. FAITH CIRCLES ---
+    match /circles/{circleId} {
+      allow get: if isSignedIn() && isValidId(circleId) &&
+                    (resource == null || resource.data.visibility == 'public' || resource.data.creatorId == request.auth.uid);
+      allow list: if isSignedIn() &&
+                     (resource.data.visibility == 'public' || resource.data.creatorId == request.auth.uid);
+      allow create: if isSignedIn() &&
+                       isValidId(circleId) &&
+                       incoming().creatorId == request.auth.uid &&
+                       incoming().memberCount >= 0 && incoming().memberCount <= 1 &&
+                       incoming().keys().hasAll(['name', 'description', 'topic', 'visibility', 'creatorId', 'memberCount', 'coverKey', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['name', 'arabicSubtitle', 'description', 'topic', 'visibility', 'creatorId', 'memberCount', 'coverKey', 'createdAt', 'updatedAt']) &&
+                       isValidCircle(incoming());
+      allow update: if isSignedIn() &&
+                       isValidId(circleId) &&
+                       isValidCircle(incoming()) &&
+                       incoming().creatorId == existing().creatorId &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Action 1: Creator updates circle metadata
+                         (
+                           existing().creatorId == request.auth.uid &&
+                           incoming().memberCount == existing().memberCount &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['name', 'arabicSubtitle', 'description', 'topic', 'coverKey', 'updatedAt'])
+                         ) ||
+                         // Action 2: User joins circle (atomic with /users/{uid}/memberships/{circleId})
+                         (
+                           existing().visibility == 'public' &&
+                           incoming().memberCount == existing().memberCount + 1 &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['memberCount', 'updatedAt']) &&
+                           !exists(/databases/$(database)/documents/users/$(request.auth.uid)/memberships/$(circleId)) &&
+                           existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/memberships/$(circleId))
+                         ) ||
+                         // Action 3: User leaves circle (atomic with /users/{uid}/memberships/{circleId})
+                         (
+                           existing().visibility == 'public' &&
+                           existing().memberCount > 0 &&
+                           incoming().memberCount == existing().memberCount - 1 &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['memberCount', 'updatedAt']) &&
+                           exists(/databases/$(database)/documents/users/$(request.auth.uid)/memberships/$(circleId)) &&
+                           !existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/memberships/$(circleId))
+                         )
+                       );
+      allow delete: if isSignedIn() && isValidId(circleId) && resource.data.creatorId == request.auth.uid;
+    }
+  }
+}
